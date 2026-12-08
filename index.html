@@ -374,8 +374,22 @@ function fmt(n){return new Intl.NumberFormat('id-ID').format(n||0)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function plusMonths(date,m){if(!date||!m)return null;let d=new Date(date+'T12:00:00');d.setMonth(d.getMonth()+Number(m));return d.toISOString().slice(0,10)}
 function status(s){let kmDue=s.km>0&&data.bike.km>=s.lastKm+s.km;let dateTarget=s.months>0?plusMonths(s.lastDate,s.months):null;let dateDue=dateTarget&&today()>=dateTarget;let kmLeft=s.km>0?s.lastKm+s.km-data.bike.km:null;let dateLeft=dateTarget?Math.ceil((new Date(dateTarget)-new Date(today()))/86400000):null;let due=kmDue||dateDue;let upcoming=!due&&((kmLeft!==null&&kmLeft<=s.reminderKm)||(dateLeft!==null&&dateLeft<=14));return {due,upcoming,kmLeft,dateTarget,dateLeft}}
-function badge(st){return st.due?'<span class="pill bad">Due / overdue</span>':st.upcoming?'<span class="pill warn">Segera</span>':'<span class="pill">Normal</span>'}
-function scheduleHtml(limit=99){let rows=data.schedules.map((s,i)=>({s,i,st:status(s)})).sort((a,b)=>(a.st.due?-2:a.st.upcoming?-1:0)-(b.st.due?-2:b.st.upcoming?-1:0));if(limit)rows=rows.slice(0,limit);if(!rows.length)return '<div class="empty">Belum ada jadwal.</div>';return rows.map(({s,i,st})=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row"><strong>${esc(s.name)}</strong>${badge(st)}</div><div class="small">${s.km?`Target ${fmt(s.lastKm+s.km)} KM · ${st.kmLeft>0?`sisa ${fmt(st.kmLeft)} KM`:'batas KM tercapai'}`:''}${s.km&&s.months?' · ':''}${s.months?`Target tanggal ${st.dateTarget||'belum dihitung'} · ${st.dateLeft>0?st.dateLeft+' hari lagi':'batas waktu tercapai'}`:''}</div><div class="actions" style="margin-top:8px"><button class="secondary" onclick="completeSchedule(${i})">Tandai selesai</button><button class="secondary" onclick="editSchedule(${i})">Edit</button></div></div>`).join('')}
+function badge(st, s){
+  if(st.due){
+    return '<span class="pill bad">Due / overdue</span>';
+  }
+
+  if(st.upcoming){
+    return '<span class="pill warn">Segera</span>';
+  }
+
+  if(Number(s.lastKm || 0) > 0 || s.lastDate){
+    return '<span class="pill">Selesai</span>';
+  }
+
+  return '<span class="pill">Normal</span>';
+}
+function scheduleHtml(limit=99){let rows=data.schedules.map((s,i)=>({s,i,st:status(s)})).sort((a,b)=>(a.st.due?-2:a.st.upcoming?-1:0)-(b.st.due?-2:b.st.upcoming?-1:0));if(limit)rows=rows.slice(0,limit);if(!rows.length)return '<div class="empty">Belum ada jadwal.</div>';return rows.map(({s,i,st})=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row"><strong>${esc(s.name)}</strong>${badge(st,s)}</div><div class="small">${s.km?`Target ${fmt(s.lastKm+s.km)} KM · ${st.kmLeft>0?`sisa ${fmt(st.kmLeft)} KM`:'batas KM tercapai'}`:''}${s.km&&s.months?' · ':''}${s.months?`Target tanggal ${st.dateTarget||'belum dihitung'} · ${st.dateLeft>0?st.dateLeft+' hari lagi':'batas waktu tercapai'}`:''}</div><div class="actions" style="margin-top:8px"><button class="secondary" onclick="completeSchedule(${i})">Tandai selesai</button><button class="secondary" onclick="editSchedule(${i})">Edit</button></div></div>`).join('')}
 function tableLogs(logs,baseIndex=0){
  if(!logs.length)return '<div class="empty">Belum ada catatan. Mulai dengan tombol “Catat servis”.</div>';
  const rows=logs.map((l,j)=>({l,index:baseIndex+j})).reverse();
